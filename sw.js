@@ -1,7 +1,7 @@
-var VERSION='snooker-v1.0.0';
+var VERSION='snooker-v1.0.2';
 var FILES=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){
-  e.waitUntil(caches.open(VERSION).then(function(c){return c.addAll(FILES)}));
+  e.waitUntil(caches.open(VERSION).then(function(c){return Promise.all(FILES.map(function(f){return fetch(f,{cache:'reload'}).then(function(r){if(!r.ok)throw 0;return c.put(f,r)})}))}));
 });
 self.addEventListener('activate',function(e){
   e.waitUntil(caches.keys().then(function(ks){
