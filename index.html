@@ -72,7 +72,7 @@ input:focus{outline:0;border-color:var(--g2)}
 
 <script>
 (function(){
-var KEY='snooker_debts_v1', APP_VERSION='1.2.0';
+var KEY='snooker_debts_v1', APP_VERSION='1.2.1';
 var db=load();
 function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.entries)return d}catch(e){}return{entries:[],price:{single:2000,double:3000}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('تعذّر الحفظ في الذاكرة')}}
