@@ -72,7 +72,7 @@ input:focus{outline:0;border-color:var(--g2)}
 
 <script>
 (function(){
-var KEY='snooker_debts_v1', APP_VERSION='1.1.0';
+var KEY='snooker_debts_v1', APP_VERSION='1.2.0';
 var db=load();
 function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.entries)return d}catch(e){}return{entries:[],price:{single:2000,double:3000}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('تعذّر الحفظ في الذاكرة')}}
@@ -220,9 +220,26 @@ function settings(){
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   navigator.serviceWorker.register('sw.js').catch(function(){});
 }
+var REPO='p2p37mx/snooker-debts';
+function isNative(){try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){return false}}
+function newer(a,b){a=a.split('.').map(Number);b=b.split('.').map(Number);for(var i=0;i<3;i++){if((a[i]||0)>(b[i]||0))return true;if((a[i]||0)<(b[i]||0))return false}return false}
+async function nativeUpdate(){
+  var b=$('#btnUpd');b.textContent='...';
+  try{
+    var r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{cache:'no-store'});
+    if(!r.ok)throw 0;var j=await r.json(),tag=String(j.tag_name||'').replace(/^v/,'');
+    b.textContent='⟳ تحديث';
+    if(tag&&newer(tag,APP_VERSION)){
+      var a=(j.assets||[]).filter(function(x){return/\.apk$/.test(x.name)})[0];
+      var m=sheet('<h2>يوجد إصدار جديد '+esc(tag)+'</h2><p>إصدارك الحالي '+APP_VERSION+'. بياناتك ستبقى كما هي بعد التحديث.</p><a class="btn" style="display:block;text-align:center;text-decoration:none" href="'+esc(a?a.browser_download_url:j.html_url)+'" target="_blank" rel="noopener">تحميل التحديث</a><button class="btn sec" id="x" style="margin-top:10px">لاحقاً</button>');
+      m.querySelector('#x').onclick=function(){m.remove()};
+    }else toast('أنت على أحدث إصدار ✓');
+  }catch(e){b.textContent='⟳ تحديث';toast('تعذّر التحقق من التحديث')}
+}
 $('#btnUpd').onclick=async function(){
   var b=$('#btnUpd');
   if(!navigator.onLine)return toast('لا يوجد اتصال بالإنترنت');
+  if(isNative())return nativeUpdate();
   b.textContent='...';
   try{
     // تأكد أن الموقع متاح قبل مسح النسخة المخزنة
@@ -241,7 +258,7 @@ function askExit(){
   if(document.querySelector('.mask'))return;
   var m=sheet('<h2>الخروج من التطبيق؟</h2><div class="row" style="margin-top:14px"><button class="btn red" id="ex">خروج</button><button class="btn sec" id="st">بقاء</button></div>');
   m.querySelector('#st').onclick=function(){m.remove()};
-  m.querySelector('#ex').onclick=function(){exiting=true;try{window.close()}catch(e){}history.go(-1)};
+  m.querySelector('#ex').onclick=function(){exiting=true;try{var C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.App){C.Plugins.App.exitApp();return}}catch(e){}try{window.close()}catch(e){}history.go(-1)};
 }
 function onBack(){
   var now=Date.now();if(now-lastNav<350)return;lastNav=now;
