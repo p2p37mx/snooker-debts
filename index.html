@@ -54,6 +54,7 @@ input:focus{outline:0;border-color:var(--g2)}
 .sheet h2{margin:0 0 10px;font-size:20px}
 #toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#14221a;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;display:none;align-items:center;gap:14px;max-width:92%}
 #toast button{background:none;border:0;color:#7fe0a8;font:inherit;font-weight:700}
+.debt.paid{opacity:.65}
 .sub{font-size:13px;color:var(--mu);font-weight:400;display:block;margin-top:3px}
 #ptr{position:fixed;top:70px;left:50%;transform:translate(-50%,-80px);background:#14221a;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;pointer-events:none}
 .empty{text-align:center;color:var(--mu);padding:40px 10px}
@@ -72,7 +73,7 @@ input:focus{outline:0;border-color:var(--g2)}
 
 <script>
 (function(){
-var KEY='snooker_debts_v1', APP_VERSION='1.2.2';
+var KEY='snooker_debts_v1', APP_VERSION='1.2.3';
 var db=load();
 function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.entries)return d}catch(e){}return{entries:[],price:{single:2000,double:3000}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('تعذّر الحفظ في الذاكرة')}}
@@ -168,15 +169,15 @@ function bal(name,m){return db.entries.reduce(function(a,e){return e.name===name
 var MN={single:'فردي',double:'زوجي',all:'كلي'};
 function debts(){
   var mode=state.tab||'all',tot=0,list=[];
-  names().forEach(function(n){var b=bal(n,mode);if(b!==0){list.push([n,b]);tot+=b}});
-  list.sort(function(a,b){return b[1]-a[1]});
+  names().forEach(function(n){if(db.entries.some(function(e){return e.name===n&&modesOf(mode).indexOf(e.mode)>=0})){var b=bal(n,mode);list.push([n,b]);tot+=b}});
+  list.sort(function(a,b){return b[1]-a[1]||a[0].localeCompare(b[0],'ar')});
   var h='<div class="tabs">'+['all','single','double'].map(function(m){return'<button data-m="'+m+'" class="'+(mode===m?'on':'')+'">'+MN[m]+'</button>'}).join('')+'</div>';
   h+='<div class="total"><span>المجموع</span><b>'+fmt(tot)+'</b></div>';
-  if(!list.length)h+='<div class="empty">لا توجد ديون 🎉</div>';
+  if(!list.length)h+='<div class="empty">لا توجد أسماء بعد</div>';
   list.forEach(function(x){
     var sub='';
     if(mode==='all'){var s1=balance(x[0],'single'),d1=balance(x[0],'double'),p=[];if(s1)p.push('فردي '+fmt(s1));if(d1)p.push('زوجي '+fmt(d1));sub='<span class="sub">'+p.join(' · ')+'</span>'}
-    h+='<button class="debt" data-n="'+esc(x[0])+'"><span class="sp"><b>'+esc(x[0])+'</b>'+sub+'</span><span class="amt">'+fmt(x[1])+'</span><span>‹</span></button>'});
+    h+='<button class="debt'+(x[1]===0?' paid':'')+'" data-n="'+esc(x[0])+'"><span class="sp"><b>'+esc(x[0])+'</b>'+sub+'</span><span class="amt'+(x[1]===0?' z':'')+'">'+(x[1]===0?'مسدَّد ✓':fmt(x[1]))+'</span><span>‹</span></button>'});
   app.innerHTML=h;
   app.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){state.tab=b.getAttribute('data-m');render()}});
   app.querySelectorAll('.debt').forEach(function(b){b.onclick=function(){person(b.getAttribute('data-n'),mode)}});
