@@ -1,0 +1,72 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Prepare web files
+        run: |
+          mkdir www
+          cp index.html manifest.json icon-192.png icon-512.png www/
+          echo "VER=$(grep -oP "APP_VERSION='\K[^']+" index.html)" >> $GITHUB_ENV
+
+      - name: Install and create Android project
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Set app icon
+        run: |
+          R=android/app/src/main/res
+          rm -rf $R/mipmap-anydpi-v26
+          for p in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${p%%:*}; s=${p##*:}
+            for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              convert icon-512.png -resize ${s}x${s} $R/mipmap-$d/$n.png
+            done
+          done
+
+      - name: Fixed signing key (so updates install over old version)
+        run: |
+          mkdir -p ~/.android
+          echo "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" | base64 -d > ~/.android/debug.keystore
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk DuyoonSnooker.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DuyoonSnooker-apk
+          path: DuyoonSnooker.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VER }}
+          name: Duyoon Snooker v${{ env.VER }}
+          files: DuyoonSnooker.apk
